@@ -3,15 +3,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import {
   Download,
-  Eye,
-  Sliders,
-  Maximize2,
-  FileText,
-  Sparkles,
   ArrowRight,
   Split,
   Columns,
   Loader2,
+  FileText,
 } from "lucide-react";
 import { formatBytes, formatDimensions, calculateSavings } from "@/lib/formatters";
 import { ImageMetadata, CompressResult, ImageUpscaleResult } from "@/lib/image-service";
@@ -40,9 +36,10 @@ export const ImagePreviewPanel: React.FC<ImagePreviewPanelProps> = ({
 }) => {
   const [sliderPosition, setSliderPosition] = useState(50); // percentage 0 - 100
   const [isDragging, setIsDragging] = useState(false);
-  const [viewMode, setViewMode] = useState<"split" | "side" | "single">("split");
+  const [viewMode, setViewMode] = useState<"split" | "side">("split");
+  const [containerWidth, setContainerWidth] = useState<number>(0);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { success, error } = useToast();
+  const { success } = useToast();
 
   // Active processed outcome
   const processedDataUrl =
@@ -74,6 +71,18 @@ export const ImagePreviewPanel: React.FC<ImagePreviewPanelProps> = ({
       : mode === "upscale"
       ? upscaleResult?.height
       : null;
+
+  // Track container width safely outside of render
+  useEffect(() => {
+    const updateWidth = () => {
+      if (containerRef.current) {
+        setContainerWidth(containerRef.current.offsetWidth);
+      }
+    };
+    updateWidth();
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
+  }, []);
 
   // Handle Dragging Split Slider
   const handleMouseDown = () => setIsDragging(true);
@@ -265,7 +274,7 @@ export const ImagePreviewPanel: React.FC<ImagePreviewPanelProps> = ({
               className="relative w-full h-80 sm:h-96 rounded-2xl overflow-hidden select-none cursor-ew-resize border border-slate-300 dark:border-slate-700 bg-slate-950 shadow-inner"
             >
               {/* Processed (After) Image - Full Width Underlying */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              { }
               <img
                 src={processedDataUrl}
                 alt="Processed"
@@ -277,13 +286,13 @@ export const ImagePreviewPanel: React.FC<ImagePreviewPanelProps> = ({
                 className="absolute inset-0 overflow-hidden pointer-events-none"
                 style={{ width: `${sliderPosition}%` }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                { }
                 <img
                   src={activeOriginal.dataUrl}
                   alt="Original"
                   className="absolute inset-0 w-full h-full object-contain pointer-events-none"
                   style={{
-                    width: containerRef.current?.offsetWidth || "100%",
+                    width: containerWidth > 0 ? `${containerWidth}px` : "100%",
                     maxWidth: "none",
                   }}
                 />
@@ -320,7 +329,7 @@ export const ImagePreviewPanel: React.FC<ImagePreviewPanelProps> = ({
                 Original Before ({formatBytes(activeOriginal.sizeBytes)})
               </span>
               <div className="relative h-64 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-hidden flex items-center justify-center p-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                { }
                 <img
                   src={activeOriginal.dataUrl}
                   alt="Original Before"
@@ -334,7 +343,7 @@ export const ImagePreviewPanel: React.FC<ImagePreviewPanelProps> = ({
                 Processed After ({formatBytes(processedSizeBytes || 0)})
               </span>
               <div className="relative h-64 rounded-xl border border-pink-500/40 bg-slate-950 overflow-hidden flex items-center justify-center p-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                { }
                 <img
                   src={processedDataUrl}
                   alt="Processed After"
@@ -363,7 +372,7 @@ export const ImagePreviewPanel: React.FC<ImagePreviewPanelProps> = ({
         /* Empty Preview Placeholder */
         <div className="py-12 flex flex-col items-center justify-center text-center text-slate-500 dark:text-slate-400">
           <div className="relative w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center mb-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img
               src={activeOriginal.dataUrl}
               alt="Source preview"

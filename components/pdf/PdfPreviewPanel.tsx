@@ -161,7 +161,7 @@ export const PdfPreviewPanel: React.FC<PdfPreviewPanelProps> = ({
               >
                 {/* Thumbnail Image */}
                 <div className="relative aspect-[3/4] bg-slate-100 dark:bg-slate-950 overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img
                     src={res.dataUrl}
                     alt={`Page ${res.pageNumber}`}
@@ -246,7 +246,7 @@ export const PdfPreviewPanel: React.FC<PdfPreviewPanelProps> = ({
           {compressResult.thumbnailUrl && (
             <div className="flex items-center gap-4 p-4 rounded-xl glass-card">
               <div className="w-16 h-20 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 shrink-0 shadow-md">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                { }
                 <img
                   src={compressResult.thumbnailUrl}
                   alt="Compressed preview"
@@ -305,7 +305,7 @@ export const PdfPreviewPanel: React.FC<PdfPreviewPanelProps> = ({
             >
               <X className="w-5 h-5" />
             </button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img
               src={activeModalImage}
               alt="Enlarged preview"

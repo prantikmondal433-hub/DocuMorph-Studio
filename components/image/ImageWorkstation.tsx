@@ -109,7 +109,7 @@ export const ImageWorkstation: React.FC = () => {
         setProgressText("Evaluating image target bounds...");
         let minBytes = 50 * 1024;
         let maxBytes = 100 * 1024;
-        let isManual = compressOptions.preset === "manual";
+        const isManual = compressOptions.preset === "manual";
 
         if (compressOptions.preset === "50-100kb") {
           minBytes = 45 * 1024;

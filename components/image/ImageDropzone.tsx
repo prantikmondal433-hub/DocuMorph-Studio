@@ -185,7 +185,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
               <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 shrink-0 shadow-md">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                { }
                 <img
                   src={currentActive.dataUrl}
                   alt={currentActive.name}
@@ -258,7 +258,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
                         : "border-slate-300 dark:border-slate-700 hover:border-pink-400 opacity-70 hover:opacity-100"
                     }`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img
                       src={img.dataUrl}
                       alt={img.name}

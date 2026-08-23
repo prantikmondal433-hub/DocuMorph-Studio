@@ -169,7 +169,7 @@ export const PdfDropzone: React.FC<PdfDropzoneProps> = ({
             <div className="flex items-center gap-4 min-w-0">
               {currentPdf.pageThumbnails[0] ? (
                 <div className="relative shrink-0 w-16 h-20 rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 shadow-md">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img
                     src={currentPdf.pageThumbnails[0]}
                     alt="Page 1 preview"
