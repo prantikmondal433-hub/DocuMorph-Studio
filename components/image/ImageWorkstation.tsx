@@ -35,9 +35,9 @@ export const ImageWorkstation: React.FC = () => {
   });
 
   const [pdfOptions, setPdfOptions] = useState<ImagePdfOptions>({
-    pageSize: "a4",
+    pageSize: "fit",
     orientation: "auto",
-    marginMm: 10,
+    marginMm: 0,
     targetMaxKb: 1024,
   });
 
