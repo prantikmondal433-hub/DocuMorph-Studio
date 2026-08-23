@@ -333,8 +333,8 @@ export async function upscaleImage(
 }
 
 /**
- * Converts one or multiple images into a unified, mathematically perfect PDF document using pdf-lib.
- * Preserves 100% exact aspect ratios, zero geometric distortion, and lossless quality.
+ * Converts one or multiple images into a unified, orientation-normalized PDF document using pdf-lib.
+ * Preserves 100% exact visual orientation (zero unwanted rotation), exact aspect ratios, and crystal clarity.
  */
 export async function convertImagesToPdf(
   images: ImageMetadata[],
@@ -353,63 +353,58 @@ export async function convertImagesToPdf(
   for (let idx = 0; idx < total; idx++) {
     const imgMeta = images[idx];
     const progressPercent = 15 + Math.round((idx / total) * 75);
-    onProgress?.(`Embedding image ${idx + 1} of ${total} into PDF...`, progressPercent);
+    onProgress?.(`Processing and embedding image ${idx + 1} of ${total}...`, progressPercent);
 
-    // Read original raw image bytes or convert to clean high-quality JPEG/PNG bytes
-    let imageBytes: ArrayBuffer;
+    // 1. Load image via Image element to guarantee proper visual EXIF orientation
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error(`Failed to load image "${imgMeta.name}"`));
+      img.src = imgMeta.dataUrl;
+    });
+
+    const visualW = img.naturalWidth || img.width;
+    const visualH = img.naturalHeight || img.height;
+
+    // 2. Render onto an offscreen canvas to bake true upright orientation into pixels
+    const canvas = document.createElement("canvas");
+    canvas.width = visualW;
+    canvas.height = visualH;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not initialize canvas rendering context");
+
     const isPng = imgMeta.type.includes("png") || imgMeta.name.toLowerCase().endsWith(".png");
-    const isJpg =
-      imgMeta.type.includes("jpeg") ||
-      imgMeta.type.includes("jpg") ||
-      imgMeta.name.toLowerCase().endsWith(".jpg") ||
-      imgMeta.name.toLowerCase().endsWith(".jpeg");
+    if (!isPng) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, visualW, visualH);
+    }
+    ctx.drawImage(img, 0, 0, visualW, visualH);
 
+    // 3. Export normalized, upright image bytes
+    const mimeType = isPng ? "image/png" : "image/jpeg";
+    const exportQuality = isPng ? undefined : 0.98;
+
+    const normalizedBlob = await new Promise<Blob>((resolve) => {
+      canvas.toBlob((b) => resolve(b!), mimeType, exportQuality);
+    });
+    const normalizedBytes = await normalizedBlob.arrayBuffer();
+
+    // 4. Embed into PDF as native JPEG or PNG
     let embeddedImage;
-
-    try {
-      if (imgMeta.file && (isJpg || isPng)) {
-        imageBytes = await imgMeta.file.arrayBuffer();
-        if (isPng) {
-          embeddedImage = await pdfDoc.embedPng(imageBytes);
-        } else {
-          embeddedImage = await pdfDoc.embedJpg(imageBytes);
-        }
-      } else {
-        throw new Error("Convert via canvas");
-      }
-    } catch {
-      // Fallback: render image onto offscreen canvas to guarantee valid JPEG bytes
-      const img = new Image();
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error("Failed to load image for embedding"));
-        img.src = imgMeta.dataUrl;
-      });
-
-      const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth || img.width;
-      canvas.height = img.naturalHeight || img.height;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
-      }
-      const canvasBlob = await new Promise<Blob>((resolve) => {
-        canvas.toBlob((b) => resolve(b!), "image/jpeg", 0.95);
-      });
-      const fallbackBytes = await canvasBlob.arrayBuffer();
-      embeddedImage = await pdfDoc.embedJpg(fallbackBytes);
+    if (isPng) {
+      embeddedImage = await pdfDoc.embedPng(normalizedBytes);
+    } else {
+      embeddedImage = await pdfDoc.embedJpg(normalizedBytes);
     }
 
     const { width: imgW, height: imgH } = embeddedImage;
 
-    // Calculate Page Dimensions in Points (1 pt = 1/72 inch, 1 mm = 2.83465 pt)
+    // 5. Calculate Page Dimensions in Points (1 pt = 1/72 inch, 1 mm = 2.83465 pt)
     let pageWidthPt: number;
     let pageHeightPt: number;
 
     if (options.pageSize === "fit") {
-      // Exact 1:1 image shape and dimensions — Zero distortion, zero white borders!
+      // 100% 1:1 exact image dimensions — Never rotated, zero margins!
       pageWidthPt = imgW;
       pageHeightPt = imgH;
     } else {
@@ -423,7 +418,7 @@ export async function convertImagesToPdf(
       } else if (options.orientation === "portrait") {
         isLandscape = false;
       } else {
-        // Auto: intelligently match the image's natural aspect ratio
+        // Auto: match the visual orientation of the image itself
         isLandscape = imgW > imgH;
       }
 
@@ -434,7 +429,7 @@ export async function convertImagesToPdf(
     const page = pdfDoc.addPage([pageWidthPt, pageHeightPt]);
 
     if (options.pageSize === "fit") {
-      // Render full-bleed, exact 100% pixel-perfect image match
+      // Draw full-bleed upright
       page.drawImage(embeddedImage, {
         x: 0,
         y: 0,
@@ -447,12 +442,12 @@ export async function convertImagesToPdf(
       const availW = Math.max(10, pageWidthPt - marginPt * 2);
       const availH = Math.max(10, pageHeightPt - marginPt * 2);
 
-      // Preserve exact aspect ratio without stretching
+      // Preserve exact aspect ratio without distortion
       const scale = Math.min(availW / imgW, availH / imgH);
       const drawW = imgW * scale;
       const drawH = imgH * scale;
 
-      // Perfectly centered on page
+      // Center accurately on page
       const drawX = marginPt + (availW - drawW) / 2;
       const drawY = marginPt + (availH - drawH) / 2;
 
